@@ -1,0 +1,22 @@
+asset_id,type,source_url,owner_or_photographer,license,license_url,license_scope,dimensions,clothing_category,description,demo_account_item,visual_qc,qc_notes
+G-001,garment,https://www.pexels.com/photo/the-brown-crocodile-loafer-is-made-from-leather-27609339/,José Martin Segura Benites,Pexels License,https://www.pexels.com/license/,"commercial use worldwide, no attribution required",2000x2000,shoes,Brown croc-embossed leather loafers on white backdrop,Brown loafers (hero),pending,"Confirm single pair, no logo"
+G-002,garment,https://www.pexels.com/photo/close-up-photo-of-brown-leather-shoes-14928731/,Vasu Gopu,Pexels License,https://www.pexels.com/license/,"commercial use worldwide, no attribution required",3648x5472,shoes,Brown leather Oxford shoes on white background,Brown derbies (alt),pending,Style differs from loafer hero
+G-003,garment,https://www.pexels.com/photo/leather-footwear-on-black-background-25381178/,Márcio Carvalho,Pexels License,https://www.pexels.com/license/,"commercial use worldwide, no attribution required",4500x5625,shoes,Brown loafers on black background,Brown loafers (alt),pending,Dark background inconsistent with set
+G-004,garment,https://www.pexels.com/photo/blue-shirt-with-a-stand-up-collar-19206561/,Angela Chacón,Pexels License,https://www.pexels.com/license/,"commercial use worldwide, no attribution required",4000x6000,shirt,"Blue shirt with stand-up collar on mannequin, white background",Light blue shirt,pending,"Mannequin shot, not a flat garment"
+G-005,garment,https://www.pexels.com/photo/blazer-on-a-mannequin-in-a-shop-19531052/,Zayona Fashion,Pexels License,https://www.pexels.com/license/,"commercial use worldwide, no attribution required",unknown,blazer,Gray blazer on mannequin in store,Gray blazer (alt),reject,"Store background, not usable without retouching"
+G-006,garment,https://www.pexels.com/photo/blue-and-white-striped-sweater-9603624/,Ron Lach,Pexels License,https://www.pexels.com/license/,"commercial use worldwide, no attribution required",5182x6767,sweater,Three neutral knit cardigans on gray background,Cardigan (alt),pending,"Multiple garments in frame, crop risk"
+TBD-G-007,garment,,,,,,,shirt,Navy dress shirt (hero),TBD,,Search pack in 05-garment-shortlist.md
+TBD-G-008,garment,,,,,,,trouser,Gray tailored trousers (hero),TBD,,Search pack in 05-garment-shortlist.md
+TBD-G-009,garment,,,,,,,blazer,Charcoal blazer (hero),TBD,,Search pack in 05-garment-shortlist.md
+TBD-G-010,garment,,,,,,,coat,Camel overcoat (considered purchase),TBD,,Search pack in 05-garment-shortlist.md
+TBD-G-011,garment,,,,,,,belt,Brown leather belt,TBD,,Search pack in 05-garment-shortlist.md
+TBD-G-012,garment,,,,,,,sweater,Gray merino crewneck (Insights gap),TBD,,Search pack in 05-garment-shortlist.md
+TBD-G-013,garment,,,,,,,shirt,White oxford shirt,TBD,,Search pack in 05-garment-shortlist.md
+TBD-G-014,garment,,,,,,,trouser,Beige chinos,TBD,,Search pack in 05-garment-shortlist.md
+TBD-G-015,garment,,,,,,,trouser,Dark jeans,TBD,,Search pack in 05-garment-shortlist.md
+TBD-G-016,garment,,,,,,,shoes,White leather sneakers,TBD,,Search pack in 05-garment-shortlist.md
+TBD-G-017,garment,,,,,,,tie,Navy grenadine tie,TBD,,Search pack in 05-garment-shortlist.md
+F-001,footage,,,,,,,lifestyle,Wardrobe rail and flat-lay with hero garments,TBD,,Original shoot required
+F-002,footage,,,,,,,lifestyle,Talent dressing and leaving for work,TBD,,Original shoot required
+M-001,music,,,,,,,score,"Restrained piano into strings, 112s",TBD,,Licence must cover paid social
+V-001,voice,,,,,,,vo,"Main film 112s, male 30s-40s",TBD,,Human artist required

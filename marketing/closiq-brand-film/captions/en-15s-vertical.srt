@@ -1,0 +1,16 @@
+1
+00:00:00,300 --> 00:00:02,800
+A meeting. Dinner. A trip.
+
+2
+00:00:03,000 --> 00:00:06,800
+Start with one piece.
+
+3
+00:00:07,000 --> 00:00:10,800
+It builds the outfit around it.
+
+4
+00:00:11,000 --> 00:00:14,800
+Then plan the whole week.
+closiq.me

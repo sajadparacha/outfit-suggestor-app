@@ -1,0 +1,28 @@
+1
+00:00:00,400 --> 00:00:05,000
+A meeting. Dinner. A trip.
+What are you going to wear?
+
+2
+00:00:05,200 --> 00:00:09,200
+You own the clothes.
+The combinations are the problem.
+
+3
+00:00:09,400 --> 00:00:15,000
+Start with one piece.
+Closiq builds the look.
+
+4
+00:00:15,200 --> 00:00:20,000
+Or pick four things
+you already own.
+
+5
+00:00:20,200 --> 00:00:25,000
+Then plan the week around them.
+
+6
+00:00:25,200 --> 00:00:29,600
+From one outfit to the whole week.
+Try Closiq at closiq.me.

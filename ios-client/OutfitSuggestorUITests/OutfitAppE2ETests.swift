@@ -388,46 +388,49 @@ final class OutfitAppE2ETests: XCTestCase {
         return frame.minY >= 0 && frame.maxY <= visibleBottom
     }
 
+    /// Scrolls Wardrobe content with a coordinate drag.
+    ///
+    /// Deliberately avoids querying `wardrobe.itemsList`: that query has stalled for ~5 minutes on
+    /// iOS 26, and a wall-clock retry budget then expires before the tap ever happens.
+    /// The drag stays inside the list region (above the tab bar), so the tab cannot change.
+    private func swipeWardrobeContent(up: Bool) {
+        let startY: CGFloat = up ? 0.72 : 0.34
+        let endY: CGFloat = up ? 0.34 : 0.72
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: startY))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: endY))
+        start.press(forDuration: 0.05, thenDragTo: end)
+    }
+
     private func scrollWardrobeItemIntoView(
         itemId: Int,
         requiringHittable target: XCUIElement? = nil,
-        timeout: TimeInterval = 12
+        maxAttempts: Int = 12
     ) {
         let hero = wardrobeHeroButton(itemId: itemId)
         let row = wardrobeRow(itemId: itemId)
         let menu = wardrobeMenuTrigger(itemId: itemId)
         let required = target ?? (hero.exists ? hero : row)
-        let list = app.descendants(matching: .any).matching(
-            NSPredicate(format: "identifier == %@", "wardrobe.itemsList")
-        ).firstMatch
-        let deadline = Date().addingTimeInterval(timeout)
         var upwardPasses = 0
-        while Date() < deadline {
+        for _ in 0..<maxAttempts {
             if required.exists, required.isHittable, isFullyVisibleAboveTabBar(required) { return }
             if target == nil, isFullyVisibleAboveTabBar(hero) { return }
             if target == nil, isFullyVisibleAboveTabBar(menu) { return }
-            // Never blind-swipe the app — that can leave the Wardrobe tab.
-            guard list.exists else { return }
             if upwardPasses < 6 {
-                list.swipeUp()
+                swipeWardrobeContent(up: true)
                 upwardPasses += 1
             } else {
-                list.swipeDown()
+                swipeWardrobeContent(up: false)
             }
             RunLoop.current.run(until: Date().addingTimeInterval(0.25))
         }
     }
 
-    private func tapWardrobeHeroButton(itemId: Int, timeout: TimeInterval = 12) {
+    private func tapWardrobeHeroButton(itemId: Int, maxAttempts: Int = 12) {
         dismissWardrobeFlowTipIfPresent()
         collapseWardrobeCompletionPreferencesIfExpanded()
 
-        let list = app.descendants(matching: .any).matching(
-            NSPredicate(format: "identifier == %@", "wardrobe.itemsList")
-        ).firstMatch
-        let deadline = Date().addingTimeInterval(timeout)
         var swipeCount = 0
-        while Date() < deadline {
+        for _ in 0..<maxAttempts {
             let hero = wardrobeHeroButton(itemId: itemId)
             if hero.waitForExistence(timeout: 0.6), isFullyVisibleAboveTabBar(hero) {
                 if hero.isHittable {
@@ -445,20 +448,15 @@ final class OutfitAppE2ETests: XCTestCase {
                 return
             }
 
-            // Keep Wardrobe on-screen — never blind-swipe the whole app (can leave the tab).
-            if list.waitForExistence(timeout: 0.2) {
-                if swipeCount < 6 {
-                    list.swipeUp()
-                } else {
-                    list.swipeDown()
-                }
-            } else if app.buttons["wardrobe.chip.all"].waitForExistence(timeout: 0.2) {
-                // List id may not resolve as ScrollView; nudge within Wardrobe only.
-                app.buttons["wardrobe.chip.shirt"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-                RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+            // Keep Wardrobe on-screen; scroll the list by coordinate so a stalled AX query
+            // can never eat the whole attempt budget.
+            if swipeCount < 6 {
+                swipeWardrobeContent(up: true)
+            } else {
+                swipeWardrobeContent(up: false)
             }
             swipeCount += 1
-            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
         }
 
         let hero = wardrobeHeroButton(itemId: itemId)
@@ -496,27 +494,21 @@ final class OutfitAppE2ETests: XCTestCase {
         ).firstMatch
     }
 
-    private func tapWardrobeMenuTrigger(itemId: Int, timeout: TimeInterval = 10) {
+    private func tapWardrobeMenuTrigger(itemId: Int, maxAttempts: Int = 12) {
         dismissWardrobeFlowTipIfPresent()
         collapseWardrobeCompletionPreferencesIfExpanded()
-        let list = app.descendants(matching: .any).matching(
-            NSPredicate(format: "identifier == %@", "wardrobe.itemsList")
-        ).firstMatch
-        let deadline = Date().addingTimeInterval(timeout)
         var swipeCount = 0
-        while Date() < deadline {
+        for _ in 0..<maxAttempts {
             let menu = wardrobeMenuTrigger(itemId: itemId)
             // Resolve via exists only — isHittable can throw on ambiguous queries.
             if menu.waitForExistence(timeout: 0.6), isFullyVisibleAboveTabBar(menu) {
                 menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
                 return
             }
-            if list.waitForExistence(timeout: 0.2) {
-                if swipeCount < 6 {
-                    list.swipeUp()
-                } else {
-                    list.swipeDown()
-                }
+            if swipeCount < 6 {
+                swipeWardrobeContent(up: true)
+            } else {
+                swipeWardrobeContent(up: false)
             }
             swipeCount += 1
             RunLoop.current.run(until: Date().addingTimeInterval(0.2))
@@ -531,7 +523,7 @@ final class OutfitAppE2ETests: XCTestCase {
 
     private func tapWardrobePastSuggestions(itemId: Int, timeout: TimeInterval = 10) {
         scrollWardrobeItemIntoView(itemId: itemId)
-        tapWardrobeMenuTrigger(itemId: itemId, timeout: timeout)
+        tapWardrobeMenuTrigger(itemId: itemId)
 
         let identifier = "wardrobe.menu.history.\(itemId)"
         let candidates: [XCUIElement] = [
