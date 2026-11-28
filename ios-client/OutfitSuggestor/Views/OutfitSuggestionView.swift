@@ -24,6 +24,7 @@ struct OutfitSuggestionView: View {
     var isAdmin: Bool = false
     var showAiPromptResponse: Bool = true
     var showsActionSection: Bool = true
+    var onTryOn: (() -> Void)? = nil
     @State private var showModelImageFullScreen = false
     @State private var alsoWearExpanded = true
 
@@ -60,6 +61,13 @@ struct OutfitSuggestionView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             itemCardsGrid
+
+            if let onTryOn {
+                HStack {
+                    Spacer()
+                    TryOnEntryButtonView(action: onTryOn)
+                }
+            }
 
             if OutfitLayerExclusivity.hasVisibleOptionalLayers(displaySuggestion) {
                 alsoWearSection

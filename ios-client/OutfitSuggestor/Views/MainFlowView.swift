@@ -29,6 +29,7 @@ struct MainFlowView: View {
     @AppStorage(FirstRunCoachCopy.storageKeyDismissed) private var firstRunCoachDismissed = false
     @AppStorage(FirstRunCoachCopy.storageKeyPrefsExpanded) private var firstRunPrefsExpanded = false
     @State private var showFirstOutfitBanner = false
+    @State private var tryOnSuggestion: OutfitSuggestion?
     @State private var guestAuthPresentation: GuestAuthSheetPresentation?
     @StateObject private var fitEvaluateViewModel = WardrobeFitEvaluateViewModel()
     @State private var pendingCheckBeforeBuyPrefill: CheckBeforeBuyPrefill?
@@ -262,6 +263,9 @@ struct MainFlowView: View {
                 onSaved: { showAddToWardrobeSheet = false },
                 onCancel: { showAddToWardrobeSheet = false }
             )
+        }
+        .sheet(item: $tryOnSuggestion) { suggestion in
+            VirtualDressingRoomView(suggestion: suggestion)
         }
         .confirmationDialog(MainFlowUxCopy.randomPicksSection, isPresented: $showRandomPicksDialog) {
             Button("Random from Wardrobe") {
@@ -587,7 +591,10 @@ struct MainFlowView: View {
                         isAdmin: isAdmin,
                         toggleEnabled: showAiPromptResponse
                     ),
-                    showsActionSection: false
+                    showsActionSection: false,
+                    onTryOn: (activeSuggestion.shirt_id != nil || activeSuggestion.trouser_id != nil)
+                        ? { tryOnSuggestion = activeSuggestion }
+                        : nil
                 )
                 .padding(.horizontal, isRegularWidth ? 0 : nil)
                 .transition(.opacity)
