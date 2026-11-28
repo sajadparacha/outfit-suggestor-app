@@ -36,6 +36,7 @@ import {
   WeekPlanToday,
   WeekPlanUpsertRequest,
 } from '../models/WeekPlanModels';
+import { CapabilitiesResponse } from '../models/CapabilityModels';
 import { getGuestSessionId } from '../utils/guestSession';
 import { reportClientError, setClientErrorReporter } from '../utils/reportClientError';
 
@@ -1733,6 +1734,22 @@ class ApiService {
     if (!response.ok) {
       const error: ApiError = await response.json().catch(() => ({ detail: 'Failed to update error event' }));
       throw new Error(error.detail || 'Failed to update error event');
+    }
+    return await response.json();
+  }
+
+  /**
+   * GET /api/capabilities — authenticated additive feature flags.
+   * Returns only booleans; it never carries or accepts images.
+   */
+  async getCapabilities(): Promise<CapabilitiesResponse> {
+    const url = `${this.baseUrl}/api/capabilities`;
+    const response = await this.fetchWithLogging(url, { headers: this.getHeaders() });
+    if (!response.ok) {
+      const error: ApiError = await response.json().catch(() => ({
+        detail: 'Failed to load capabilities',
+      }));
+      throw new Error(error.detail || 'Failed to load capabilities');
     }
     return await response.json();
   }

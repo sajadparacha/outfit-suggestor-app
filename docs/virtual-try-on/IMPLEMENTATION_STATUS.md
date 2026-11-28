@@ -12,7 +12,7 @@
 | Phase | Scope | State |
 |---|---|---|
 | A | Discovery, safe branch, baseline, decisions | **passed** |
-| B | Default-off flag, backend + web + iOS guards | in progress |
+| B | Default-off flag, backend + web + iOS guards | **passed** |
 | C | Shared contracts, fixtures, geometry unit tests | not started |
 | D | Local body profile / pose / segmentation | not started |
 | E | Wardrobe garment preparation (masks, anchors, cache) | not started |
@@ -33,6 +33,15 @@
 
 ### Phase B — backend flag
 - `backend/venv/bin/python -m pytest tests/test_capabilities_feature_flag.py -q` → exit 0, **25 passed** (2026-11-28).
+
+### Phase B — web flag client
+- `CI=true npx craco test --watchAll=false src/services/featureFlags.test.ts` → exit 0, **15 passed**.
+- `npx tsc --noEmit` → exit 0.
+- Cache invalidated on login / OAuth / register / logout / invalid-token in `useAuthController`.
+
+### Phase B — iOS flag client
+- `./run-ios-tests.sh --suite unit --only-testing OutfitSuggestorTests/FeatureFlagServiceTests` → exit 0, **14 passed**, `** TEST SUCCEEDED **`.
+- Build proves the hand-edited `project.pbxproj` entries are valid.
 
 ## Decisions log
 See `DECISIONS.md`.

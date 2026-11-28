@@ -165,6 +165,8 @@ class AuthService: ObservableObject {
     
     @MainActor
     private func setSession(token: Token) {
+        // Account changed → drop any cached capability state from the previous user.
+        FeatureFlagService.shared.invalidate()
         authToken = token.access_token
         currentUser = token.user
         TokenStorage.save(token.access_token)
@@ -172,6 +174,7 @@ class AuthService: ObservableObject {
     
     @MainActor
     private func clearSession() {
+        FeatureFlagService.shared.invalidate()
         authToken = nil
         currentUser = nil
         TokenStorage.remove()

@@ -378,6 +378,23 @@ class APIService {
         return try JSONDecoder().decode(GuestUsageResponse.self, from: data)
     }
 
+    // MARK: - Capabilities
+
+    /// `GET /api/capabilities` — authenticated additive feature flags.
+    /// Returns booleans only; it never carries or accepts images.
+    func getCapabilities() async throws -> CapabilityResponse {
+        guard let url = URL(string: "\(baseURL)/api/capabilities") else { throw APIServiceError.invalidURL }
+        var request = URLRequest(url: url)
+        setAuthIfNeeded(&request)
+        request.timeoutInterval = 15
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+            let statusCode = (response as? HTTPURLResponse)?.statusCode ?? 0
+            try throwAPIError(from: data, statusCode: statusCode)
+        }
+        return try JSONDecoder().decode(CapabilityResponse.self, from: data)
+    }
+
     // MARK: - Outfit History
     
     static let outfitHistoryMaxLimit = 100

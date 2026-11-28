@@ -6,6 +6,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { User, RegisterRequest, LoginRequest, OAuthProvider } from '../models/AuthModels';
 import ApiService from '../services/ApiService';
+import { resetVirtualTryOnFlag } from '../services/featureFlags';
 
 interface UseAuthControllerReturn {
   // State
@@ -44,6 +45,7 @@ export const useAuthController = (): UseAuthControllerReturn => {
     } catch (err) {
       // Token invalid or expired
       ApiService.logout();
+      resetVirtualTryOnFlag();
       setUser(null);
     } finally {
       setIsLoading(false);
@@ -59,6 +61,8 @@ export const useAuthController = (): UseAuthControllerReturn => {
     
     try {
       const response = await ApiService.login(credentials);
+      // Account changed → drop any cached capability state from the previous user.
+      resetVirtualTryOnFlag();
       setUser(response.user);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Login failed';
@@ -78,6 +82,7 @@ export const useAuthController = (): UseAuthControllerReturn => {
 
     try {
       const response = await ApiService.oauthLogin({ provider, id_token: idToken });
+      resetVirtualTryOnFlag();
       setUser(response.user);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'OAuth sign-in failed';
@@ -98,6 +103,7 @@ export const useAuthController = (): UseAuthControllerReturn => {
     try {
       const response = await ApiService.register(data);
       // Auto-login: Set user from registration response
+      resetVirtualTryOnFlag();
       setUser(response.user);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Registration failed';
@@ -113,6 +119,7 @@ export const useAuthController = (): UseAuthControllerReturn => {
    */
   const logout = useCallback(() => {
     ApiService.logout();
+    resetVirtualTryOnFlag();
     setUser(null);
     setError(null);
   }, []);
