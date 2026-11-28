@@ -72,3 +72,26 @@ instruction; the conflict is logged in `IMPLEMENTATION_STATUS.md`.
 `project.yml` is stale (omits watch targets) and regenerating would delete
 `OutfitSuggestorWatch.xcscheme`. New Swift files are therefore added directly to
 `project.pbxproj`.
+
+## D11 — Deterministic matting fallback (no bundled ML assets)
+
+The plan asks for a pinned on-device matting/pose model. No model weights are
+vendored in this repository (no `.task`, WASM or Core ML asset), so the runtime
+cannot yet run learned pose or semantic segmentation (blocker L2/L6).
+
+What ships instead:
+
+- A deterministic flat-background matte (`v1-chroma`): sample the border colour,
+  flood-remove only *border-connected* background within a colour tolerance, keep
+  the seeded 4-connected component, feather conservatively.
+- A bounded quality gate (`assessMaskQuality`) that rejects empty, tiny,
+  full-background and multi-component results.
+
+Consequences:
+
+- Studio/product photos on a flat background prepare correctly. Complex
+  backgrounds are rejected with `mask_failed`, never rendered with a fake cutout.
+- The matte is intentionally *not* described as segmentation in UI or docs.
+- Replacing `v1-chroma` with a pinned model only requires a new `GarmentExtractor`
+  adapter plus a cache-key version bump; geometry, compositing and storage are
+  unchanged.

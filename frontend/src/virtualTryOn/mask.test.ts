@@ -3,8 +3,10 @@
  * No model assets or image corpus are required for these deterministic checks.
  */
 import {
+  alphaAt,
   assessMaskQuality,
   boundingBox,
+  chromaMatte,
   countComponents,
   coverage,
   createMask,
@@ -228,5 +230,78 @@ describe('compositing plan', () => {
         rightShoulder: { x: 0.6, y: 0.2 },
       })
     ).toBeNull();
+  });
+});
+
+describe('chromaMatte', () => {
+  const size = 7;
+
+  const flatBackground = (paint: (x: number, y: number) => [number, number, number]): Uint8Array => {
+    const rgba = new Uint8Array(size * size * 4);
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        const [r, g, b] = paint(x, y);
+        const index = (y * size + x) * 4;
+        rgba[index] = r;
+        rgba[index + 1] = g;
+        rgba[index + 2] = b;
+        rgba[index + 3] = 255;
+      }
+    }
+    return rgba;
+  };
+
+  const inSquare = (x: number, y: number) => x >= 2 && x <= 4 && y >= 2 && y <= 4;
+
+  it('removes flat border-connected background and keeps the subject', () => {
+    const rgba = flatBackground((x, y) => (inSquare(x, y) ? [0, 0, 0] : [255, 255, 255]));
+    const mask = chromaMatte(rgba, size, size, { tolerance: 20, featherRadius: 1 });
+
+    expect(alphaAt(mask, 0, 0)).toBe(0);
+    expect(alphaAt(mask, 3, 3)).toBe(255);
+    expect(coverage(mask)).toBeGreaterThan(0.1);
+    expect(coverage(mask)).toBeLessThan(0.35);
+  });
+
+  it('keeps interior background-like pixels that are not connected to the border', () => {
+    // Black frame with a white centre: the centre is surrounded, so it is part of the garment.
+    const rgba = flatBackground((x, y) =>
+      x >= 1 && x <= 5 && y >= 1 && y <= 5 && (x === 3 && y === 3) ? [255, 255, 255] : [0, 0, 0]
+    );
+    const mask = chromaMatte(rgba, size, size, { tolerance: 20, featherRadius: 0 });
+    expect(alphaAt(mask, 3, 3)).toBe(255);
+    expect(alphaAt(mask, 0, 0)).toBe(0);
+  });
+
+  it('optionally keeps only the component containing the seed', () => {
+    const n = 9;
+    const rgba = new Uint8Array(n * n * 4);
+    for (let y = 0; y < n; y += 1) {
+      for (let x = 0; x < n; x += 1) {
+        const inFirst = x >= 2 && x <= 4 && y >= 2 && y <= 4;
+        const inSecond = x >= 5 && x <= 7 && y >= 5 && y <= 7;
+        const value = inFirst || inSecond ? 0 : 255;
+        const index = (y * n + x) * 4;
+        rgba[index] = value;
+        rgba[index + 1] = value;
+        rgba[index + 2] = value;
+        rgba[index + 3] = 255;
+      }
+    }
+    const both = chromaMatte(rgba, n, n, { tolerance: 20, featherRadius: 0 });
+    expect(countComponents(both)).toBe(2);
+
+    const seeded = chromaMatte(rgba, n, n, {
+      tolerance: 20,
+      featherRadius: 0,
+      seed: { x: 3, y: 3 },
+    });
+    expect(countComponents(seeded)).toBe(1);
+    expect(alphaAt(seeded, 3, 3)).toBe(255);
+    expect(alphaAt(seeded, 6, 6)).toBe(0);
+  });
+
+  it('rejects a malformed pixel buffer', () => {
+    expect(() => chromaMatte(new Uint8Array(6), 2, 2)).toThrow(/RGBA pixel buffer/);
   });
 });

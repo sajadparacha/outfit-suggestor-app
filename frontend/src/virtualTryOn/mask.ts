@@ -259,3 +259,103 @@ export function assessMaskQuality(
   }
   return { ok: true, coverage: opaque, componentCount: components };
 }
+
+/**
+ * Deterministic heuristic matte for flat-background product photos.
+ *
+ * This is *not* learned segmentation. It samples the border colour, removes only
+ * background connected to the border within `tolerance`, then keeps the component
+ * containing the seed. Callers must run `assessMaskQuality` and reject rather
+ * than render when the result is implausible. Complex backgrounds are expected to
+ * fail; that limitation is documented in `DECISIONS.md`.
+ */
+export function chromaMatte(
+  rgba: Uint8Array | Uint8ClampedArray,
+  width: number,
+  height: number,
+  options: {
+    tolerance?: number;
+    featherRadius?: number;
+    seed?: { x: number; y: number };
+  } = {}
+): AlphaMask {
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0) {
+    throw new Error('chromaMatte: dimensions must be positive integers');
+  }
+  if (rgba.length !== width * height * 4) {
+    throw new Error('chromaMatte: expected RGBA pixel buffer');
+  }
+  const tolerance = options.tolerance ?? 30;
+  const featherRadius = options.featherRadius ?? 1;
+
+  let sumR = 0;
+  let sumG = 0;
+  let sumB = 0;
+  let borderCount = 0;
+  const sample = (x: number, y: number): void => {
+    const index = (y * width + x) * 4;
+    if (rgba[index + 3] < 8) return;
+    sumR += rgba[index];
+    sumG += rgba[index + 1];
+    sumB += rgba[index + 2];
+    borderCount += 1;
+  };
+  for (let x = 0; x < width; x += 1) {
+    sample(x, 0);
+    sample(x, height - 1);
+  }
+  for (let y = 0; y < height; y += 1) {
+    sample(0, y);
+    sample(width - 1, y);
+  }
+  if (borderCount === 0) throw new Error('chromaMatte: no opaque border pixels');
+  const bgR = sumR / borderCount;
+  const bgG = sumG / borderCount;
+  const bgB = sumB / borderCount;
+
+  const total = width * height;
+  const isBackground = new Uint8Array(total);
+  const visited = new Uint8Array(total);
+  const stack: number[] = [];
+
+  const isClose = (index: number): boolean => {
+    const pixel = index * 4;
+    const dr = rgba[pixel] - bgR;
+    const dg = rgba[pixel + 1] - bgG;
+    const db = rgba[pixel + 2] - bgB;
+    return Math.sqrt(dr * dr + dg * dg + db * db) <= tolerance;
+  };
+  const push = (index: number): void => {
+    if (visited[index] || !isClose(index)) return;
+    visited[index] = 1;
+    isBackground[index] = 1;
+    stack.push(index);
+  };
+
+  for (let x = 0; x < width; x += 1) {
+    push(x);
+    push((height - 1) * width + x);
+  }
+  for (let y = 0; y < height; y += 1) {
+    push(y * width);
+    push(y * width + width - 1);
+  }
+  while (stack.length > 0) {
+    const index = stack.pop() as number;
+    const x = index % width;
+    const y = (index - x) / width;
+    if (x > 0) push(index - 1);
+    if (x < width - 1) push(index + 1);
+    if (y > 0) push(index - width);
+    if (y < height - 1) push(index + width);
+  }
+
+  const data = new Uint8Array(total);
+  for (let i = 0; i < total; i += 1) {
+    if (!isBackground[i]) data[i] = 255;
+  }
+  let mask: AlphaMask = { width, height, data };
+  if (options.seed) mask = keepConnectedComponent(mask, options.seed, 128);
+  if (featherRadius > 0) mask = featherMask(mask, featherRadius);
+  return mask;
+}

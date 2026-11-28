@@ -14,10 +14,10 @@
 | A | Discovery, safe branch, baseline, decisions | **passed** |
 | B | Default-off flag, backend + web + iOS guards | **passed** |
 | C | Shared contracts, fixtures, geometry unit tests | **passed** |
-| D | Local body profile / pose / segmentation | in progress |
-| E | Wardrobe garment preparation (masks, anchors, cache) | not started |
-| F | Mesh, compositing, occlusion, lighting | not started |
-| G | UX, integration, data lifecycle, privacy | not started |
+| D | Local body profile / pose / segmentation | in progress — profile + store done, pose/segmentation model missing (L2) |
+| E | Wardrobe garment preparation (masks, anchors, cache) | **web + iOS core passed** (heuristic matte + quality gate) |
+| F | Mesh, compositing, occlusion, lighting | **web + iOS core passed**; pixel rendering needs device/photo fixtures |
+| G | UX, integration, data lifecycle, privacy | in progress |
 | H | Test matrix, performance, evidence | not started |
 | I | Final builds, docs, report, feature stays off | not started |
 
@@ -51,6 +51,18 @@
   (`torso 811311bc`, `leftSleeve f8d93a0a`, `rightSleeve cb83fd86`,
   `leftLeg 7d222183`, `rightLeg 160b429d`) from the same shared JSON.
 
+### Phase E/F — masks, compositing plan, storage
+- Web `src/virtualTryOn/{mask,compositor,storage,renderer,anchors}.ts`.
+  - `mask.test.ts` → exit 0, **21 passed** (including `chromaMatte`).
+  - `storage.test.ts` → exit 0, **11 passed**.
+  - `renderer.test.ts` → exit 0, **9 passed**.
+  - `npx tsc --noEmit` → exit 0.
+- iOS `TryOnMask.swift`, `TryOnCompositor.swift`, `TryOnStore.swift`.
+  - `--only-testing TryOnMaskTests --only-testing TryOnStoreTests` → exit 0,
+    **24 passed**, `** TEST SUCCEEDED **` on iPad Pro 13-inch (iOS 26.5).
+- Prepared-garment matting is a deterministic flat-background matte
+  (`v1-chroma`) with a quality gate, not learned segmentation (see D11).
+
 ## Decisions log
 See `DECISIONS.md`.
 
@@ -63,6 +75,7 @@ See `DECISIONS.md`.
 | L3 | No consented body-image / garment corpus in repo. | Quality gates (≥20 bodies, ≥30 garments) unmeasured. |
 | L4 | No human visual review. | `RELEASE_READY` cannot be claimed by the agent. |
 | L5 | Twin-UI repo rule wants parallel subagents; master plan forbids subagents. | Runs inline; conflict logged here per plan §2.1. |
+| L6 | No on-device pose/segmentation model is bundled, so real body compositing cannot run. | The UI shows an honest unsupported state; heuristic garment mattes are used only after a quality gate. See D11. |
 
 ## Next action
-Phase B client halves (web + iOS flag client with TTL/fail-closed), then Phase C.
+Phase G: flag-gated web + iOS entry points, dressing-room flow, privacy controls.
