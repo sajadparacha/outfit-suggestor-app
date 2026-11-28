@@ -6,7 +6,7 @@
 import { deriveAnchors, deriveValidatedAnchors } from './anchors';
 import { TryOnError } from './contracts';
 import { buildGridMesh, buildTeeMesh, buildTrousersMesh, validateMesh } from './geometry';
-import { Canvas2DRenderer, triangleDrawCommands } from './renderer';
+import { Canvas2DRenderer, canvasTransformArgs, triangleDrawCommands } from './renderer';
 
 const unitQuad = [
   { x: 0, y: 0 },
@@ -127,6 +127,86 @@ describe('triangle draw commands', () => {
         canvasHeight: 10,
       })
     ).toThrow(TryOnError);
+  });
+});
+
+describe('canvas transform argument order', () => {
+  it('maps an Affine onto ctx.transform(m11, m12, m21, m22, dx, dy)', () => {
+    const matrix = { a: 2, b: 3, c: 10, d: 4, e: 5, f: 20 };
+    const args = canvasTransformArgs(matrix);
+    expect(args).toEqual([2, 4, 3, 5, 10, 20]);
+    const point = { x: 7, y: 11 };
+    const [m11, m12, m21, m22, dx, dy] = args;
+    // Both conventions must land the same point, or the layer is sheared away.
+    expect(m11 * point.x + m21 * point.y + dx).toBeCloseTo(
+      matrix.a * point.x + matrix.b * point.y + matrix.c
+    );
+    expect(m12 * point.x + m22 * point.y + dy).toBeCloseTo(
+      matrix.d * point.x + matrix.e * point.y + matrix.f
+    );
+  });
+
+  it('draws each command with a canvas-space clip plus the affine', () => {
+    const calls: string[] = [];
+    const record = (name: string) => (...args: number[]) => {
+      calls.push(`${name}:${args.map((value) => Number(value.toFixed(3))).join(',')}`);
+    };
+    const fakeContext = {
+      save: () => calls.push('save'),
+      restore: () => calls.push('restore'),
+      clearRect: () => undefined,
+      drawImage: () => calls.push('drawImage'),
+      clip: () => calls.push('clip'),
+      beginPath: () => undefined,
+      closePath: () => undefined,
+      transform: record('transform'),
+      moveTo: record('moveTo'),
+      lineTo: record('lineTo'),
+      set globalCompositeOperation(_value: string) {},
+      set globalAlpha(_value: number) {},
+    };
+    const fakeCanvas = {
+      width: 0,
+      height: 0,
+      getContext: () => fakeContext,
+    } as unknown as HTMLCanvasElement;
+    const originalCreate = document.createElement.bind(document);
+    jest
+      .spyOn(document, 'createElement')
+      .mockImplementation(((tag: string) =>
+        tag === 'canvas' ? fakeCanvas : originalCreate(tag)) as typeof document.createElement);
+
+    try {
+      const mesh = buildGridMesh({ columns: 2, rows: 2, quad: unitQuad as any });
+      const renderer = new Canvas2DRenderer();
+      renderer.render({
+        bodyImage: {} as CanvasImageSource,
+        width: 200,
+        height: 100,
+        layers: [
+          {
+            mesh,
+            image: {} as CanvasImageSource,
+            imageWidth: 50,
+            imageHeight: 50,
+          },
+        ],
+        protectedRegions: [],
+      });
+      renderer.dispose();
+      const command = triangleDrawCommands(mesh, {
+        imageWidth: 50,
+        imageHeight: 50,
+        canvasWidth: 200,
+        canvasHeight: 100,
+      })[0];
+      const expected = canvasTransformArgs(command.matrix)
+        .map((value) => Number(value.toFixed(3)))
+        .join(',');
+      expect(calls).toContain(`transform:${expected}`);
+    } finally {
+      jest.restoreAllMocks();
+    }
   });
 });
 

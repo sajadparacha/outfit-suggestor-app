@@ -158,8 +158,7 @@ export class Canvas2DRenderer implements Renderer {
         ctx.closePath();
         ctx.clip();
         // Slight outward overdraw avoids hairline seams between shared edges.
-        const { a, b, c, d, e, f } = command.matrix;
-        ctx.transform(a, b, c, d, e, f);
+        ctx.transform(...canvasTransformArgs(command.matrix));
         ctx.drawImage(layer.image, 0, 0, layer.imageWidth, layer.imageHeight);
         ctx.restore();
       }
@@ -183,6 +182,18 @@ export class Canvas2DRenderer implements Renderer {
   dispose(): void {
     this.canvas = null;
   }
+}
+
+/**
+ * Canvas `transform()` takes (m11, m12, m21, m22, dx, dy), i.e. column-major,
+ * while this repo's `Affine` is `{a, b, c, d, e, f}` with
+ * `x' = a*x + b*y + c`, `y' = d*x + e*y + f`. Passing the object straight in
+ * scrambles skew and translation and pushes the layer off-canvas.
+ */
+export function canvasTransformArgs(
+  matrix: Affine
+): [number, number, number, number, number, number] {
+  return [matrix.a, matrix.d, matrix.b, matrix.e, matrix.c, matrix.f];
 }
 
 /** Export helper. Explicit user action only; never automatic. */
