@@ -13,8 +13,8 @@
 |---|---|---|
 | A | Discovery, safe branch, baseline, decisions | **passed** |
 | B | Default-off flag, backend + web + iOS guards | **passed** |
-| C | Shared contracts, fixtures, geometry unit tests | not started |
-| D | Local body profile / pose / segmentation | not started |
+| C | Shared contracts, fixtures, geometry unit tests | **passed** |
+| D | Local body profile / pose / segmentation | in progress |
 | E | Wardrobe garment preparation (masks, anchors, cache) | not started |
 | F | Mesh, compositing, occlusion, lighting | not started |
 | G | UX, integration, data lifecycle, privacy | not started |
@@ -42,6 +42,14 @@
 ### Phase B — iOS flag client
 - `./run-ios-tests.sh --suite unit --only-testing OutfitSuggestorTests/FeatureFlagServiceTests` → exit 0, **14 passed**, `** TEST SUCCEEDED **`.
 - Build proves the hand-edited `project.pbxproj` entries are valid.
+
+### Phase C — shared contracts + geometry
+- Canonical vectors: `docs/virtual-try-on/test-vectors/v1/geometry.json` (29 assertions).
+- Web: `CI=true npx craco test --watchAll=false src/virtualTryOn/geometry.test.ts` → exit 0, **20 passed**; `npx tsc --noEmit` → exit 0.
+- iOS: `--only-testing OutfitSuggestorTests/TryOnGeometryTests` → exit 0, **13 passed**, `** TEST SUCCEEDED **`.
+- **Cross-platform parity:** iOS reproduces the web mesh checksums exactly
+  (`torso 811311bc`, `leftSleeve f8d93a0a`, `rightSleeve cb83fd86`,
+  `leftLeg 7d222183`, `rightLeg 160b429d`) from the same shared JSON.
 
 ## Decisions log
 See `DECISIONS.md`.
