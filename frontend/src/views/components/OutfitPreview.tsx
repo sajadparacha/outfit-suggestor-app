@@ -3,6 +3,7 @@ import { OutfitSuggestion, SourceWardrobeItem } from '../../models/OutfitModels'
 import OutfitItemCard from './suggestion/OutfitItemCard';
 import EmptyOutfitPreview from './EmptyOutfitPreview';
 import RefineMenu from './RefineMenu';
+import TryOnEntryButton from './TryOnEntryButton';
 import { MAIN_FLOW_UX_COPY } from '../../utils/mainFlowUxCopy';
 import { formatOutfitContextLine } from '../../utils/outfitContextLine';
 import { parseOutfitItemCardText } from '../../utils/outfitItemCardText';
@@ -44,6 +45,7 @@ interface OutfitPreviewProps {
   showWardrobeOnlyAction?: boolean;
   guestLimitReached?: boolean;
   sourceWardrobeItem?: SourceWardrobeItem | null;
+  onTryOn?: () => void;
 }
 
 const OutfitPreview: React.FC<OutfitPreviewProps> = ({
@@ -62,6 +64,7 @@ const OutfitPreview: React.FC<OutfitPreviewProps> = ({
   showWardrobeOnlyAction = true,
   guestLimitReached = false,
   sourceWardrobeItem = null,
+  onTryOn,
 }) => {
   const sourceWardrobeCategory = sourceWardrobeItem?.category ?? null;
   const canRegenerate = canGenerateAnother ?? hasImage;
@@ -305,6 +308,12 @@ const OutfitPreview: React.FC<OutfitPreviewProps> = ({
       <div className={`${suggestion.model_image ? 'mt-5' : 'mt-6'} grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3`}>
         {coreItems.map(({ key, label, value }) => renderItemCard(key, label, value))}
       </div>
+
+      {onTryOn && (
+        <div className="mt-4 flex justify-end">
+          <TryOnEntryButton onClick={onTryOn} />
+        </div>
+      )}
 
       {hasOptionalLayers && (
         <details

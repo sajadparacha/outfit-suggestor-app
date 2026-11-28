@@ -16,6 +16,7 @@ import OutfitHistory from './views/components/OutfitHistory';
 import About from './views/components/About';
 import UserGuide from './views/components/UserGuide';
 import Wardrobe from './views/components/Wardrobe';
+import VirtualDressingRoom from './views/VirtualDressingRoom';
 import WeekPlanner from './views/WeekPlanner';
 import AdminReports from './views/components/AdminReports';
 import AdminIntegrationTestRunner from './views/components/AdminIntegrationTestRunner';
@@ -805,6 +806,21 @@ function App() {
                 isAuthenticated={isAuthenticated}
                 sourceWardrobeItem={sourceWardrobeItem}
                 guestLimitReached={guestLimitReached}
+                onTryOn={
+                  isAuthenticated && currentSuggestion &&
+                  (currentSuggestion.shirt_id || currentSuggestion.trouser_id)
+                    ? () => {
+                        const params = new URLSearchParams();
+                        if (currentSuggestion.shirt_id) {
+                          params.set('shirt', String(currentSuggestion.shirt_id));
+                        }
+                        if (currentSuggestion.trouser_id) {
+                          params.set('trouser', String(currentSuggestion.trouser_id));
+                        }
+                        navigate(`${ROUTES.TRY_ON}?${params.toString()}`);
+                      }
+                    : undefined
+                }
               />
               </div>
             </div>
@@ -1061,6 +1077,13 @@ function App() {
           <Route path={ROUTES.ABOUT} element={<About isAdmin={!!user?.is_admin} />} />
 
           <Route path={ROUTES.GUIDE} element={<UserGuide isAdmin={!!user?.is_admin} />} />
+
+          <Route
+            path={ROUTES.TRY_ON}
+            element={
+              <VirtualDressingRoom isAuthenticated={isAuthenticated} accountId={user?.id ?? null} />
+            }
+          />
 
           <Route
             path={ROUTES.SETTINGS}

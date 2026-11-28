@@ -19,6 +19,7 @@ export const ROUTES = {
   GUIDE: '/guide',
   ABOUT: '/about',
   SETTINGS: '/settings',
+  TRY_ON: '/try-on',
   ADMIN_REPORTS: '/admin/reports',
   ADMIN_INTEGRATION_TESTS: '/admin/integration-tests',
 } as const;
