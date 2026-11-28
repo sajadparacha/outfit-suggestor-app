@@ -23,6 +23,7 @@ from routes.access_log_routes import router as access_log_router
 from routes.reports_routes import router as reports_router
 from routes.integration_test_routes import router as integration_test_router
 from routes.error_event_routes import router as error_event_router
+from routes.capabilities_routes import router as capabilities_router
 from models.database import Base, engine
 # Import models to ensure they're registered with SQLAlchemy
 from models.user import User  # noqa: F401
@@ -175,6 +176,7 @@ app.include_router(access_log_router)
 app.include_router(reports_router)
 app.include_router(integration_test_router)
 app.include_router(error_event_router)
+app.include_router(capabilities_router)
 
 
 @app.get("/")

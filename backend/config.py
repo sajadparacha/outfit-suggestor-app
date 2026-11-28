@@ -5,6 +5,7 @@ from services.ai_service import AIService
 from services.auth_service import AuthService
 from services.wardrobe_ai_service import WardrobeAIService
 from controllers.outfit_controller import OutfitController
+from utils.feature_flags import read_virtual_try_on_enabled
 
 # Load environment variables
 load_dotenv()
@@ -46,6 +47,11 @@ class Config:
     WARDROBE_FIT_AI_ENABLED = os.getenv("WARDROBE_FIT_AI_ENABLED", "true").lower() == "true"
     WARDROBE_FIT_AI_MODEL = os.getenv("WARDROBE_FIT_AI_MODEL", "gpt-4o-mini")
     WARDROBE_FIT_AI_TIMEOUT_SECONDS = float(os.getenv("WARDROBE_FIT_AI_TIMEOUT_SECONDS", "20"))
+
+    # Virtual Dressing Room (on-device virtual try-on). Additive capability flag.
+    # Default OFF in every environment. Strict parsing: only "true" enables it, so a
+    # typo or a stale value can never turn the feature on by accident.
+    VIRTUAL_TRY_ON_ENABLED = read_virtual_try_on_enabled(os.environ)
 
     # Database settings
     # Railway provides DATABASE_URL, fallback to local for development
