@@ -592,7 +592,7 @@ struct MainFlowView: View {
                         toggleEnabled: showAiPromptResponse
                     ),
                     showsActionSection: false,
-                    onTryOn: (activeSuggestion.shirt_id != nil || activeSuggestion.trouser_id != nil)
+                    onTryOn: TryOnEntryTargets.resolve(activeSuggestion).hasAny
                         ? { tryOnSuggestion = activeSuggestion }
                         : nil
                 )

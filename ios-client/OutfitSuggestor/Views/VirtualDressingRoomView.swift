@@ -125,6 +125,13 @@ struct TryOnEntryButtonView: View {
                         )
                 }
                 .accessibilityIdentifier("tryOn.entry")
+            } else {
+                // A zero-size placeholder instead of EmptyView: SwiftUI does not run
+                // `.task` on empty content, which would leave the flag unfetched and
+                // the button permanently hidden.
+                Color.clear
+                    .frame(width: 0, height: 0)
+                    .accessibilityHidden(true)
             }
         }
         .task {
@@ -146,8 +153,8 @@ struct VirtualDressingRoomView: View {
     ) {
         _model = StateObject(
             wrappedValue: VirtualDressingRoomModel(
-                shirtID: suggestion.shirt_id,
-                trouserID: suggestion.trouser_id,
+                shirtID: TryOnEntryTargets.resolve(suggestion).shirtID,
+                trouserID: TryOnEntryTargets.resolve(suggestion).trouserID,
                 isAuthenticated: isAuthenticated,
                 accountID: accountID,
                 flagService: flagService

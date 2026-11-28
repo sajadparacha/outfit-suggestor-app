@@ -11,6 +11,7 @@
 		0D0FFD43456FF9B083A5AE92 /* APIServiceIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4ED51E6300690222125BE0F /* APIServiceIntegrationTests.swift */; };
 		VTFT01BF0000000000000001 /* FeatureFlagServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = VTFT01FR0000000000000001 /* FeatureFlagServiceTests.swift */; };
 		15AD31D0C4E3492E8A55B102 /* OutfitAppE2ETests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45B16CF6F3594C0FA64DDF44 /* OutfitAppE2ETests.swift */; };
+		VTTGU01BF0000000000000001 /* TryOnDemoWalkthroughTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = VTTGU01FR0000000000000001 /* TryOnDemoWalkthroughTests.swift */; };
 		17264711E2D62BDF6ED8703C /* OutfitSuggestionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18F5CCBC1004CA2D66F07B2E /* OutfitSuggestionView.swift */; };
 		17F65BD1144F4A9136BB2454 /* InsightsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 777166D6A9515B3BA3538439 /* InsightsView.swift */; };
 		1A2B3C4D5E6F708192A3B4C6 /* HomeHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A3B4C5 /* HomeHeaderView.swift */; };
@@ -34,9 +35,11 @@
 		VTGG01BF0000000000000001 /* TryOnGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = VTGG01FR0000000000000001 /* TryOnGeometry.swift */; };
 		VTGT01BF0000000000000001 /* TryOnGeometryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = VTGT01FR0000000000000001 /* TryOnGeometryTests.swift */; };
 		VTMK01BF0000000000000001 /* TryOnMask.swift in Sources */ = {isa = PBXBuildFile; fileRef = VTMK01FR0000000000000001 /* TryOnMask.swift */; };
+		VTTG01BF0000000000000001 /* TryOnEntryTargets.swift in Sources */ = {isa = PBXBuildFile; fileRef = VTTG01FR0000000000000001 /* TryOnEntryTargets.swift */; };
 		VTCP01BF0000000000000001 /* TryOnCompositor.swift in Sources */ = {isa = PBXBuildFile; fileRef = VTCP01FR0000000000000001 /* TryOnCompositor.swift */; };
 		VTST01BF0000000000000001 /* TryOnStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = VTST01FR0000000000000001 /* TryOnStore.swift */; };
 		VTMKT01BF0000000000000001 /* TryOnMaskTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = VTMKT01FR0000000000000001 /* TryOnMaskTests.swift */; };
+		VTTGT01BF0000000000000001 /* TryOnEntryTargetsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = VTTGT01FR0000000000000001 /* TryOnEntryTargetsTests.swift */; };
 		VTSTT01BF0000000000000001 /* TryOnStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = VTSTT01FR0000000000000001 /* TryOnStoreTests.swift */; };
 		VTDRV01BF0000000000000001 /* VirtualDressingRoomView.swift in Sources */ = {isa = PBXBuildFile; fileRef = VTDRV01FR0000000000000001 /* VirtualDressingRoomView.swift */; };
 		VTDRT01BF0000000000000001 /* VirtualDressingRoomModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = VTDRT01FR0000000000000001 /* VirtualDressingRoomModelTests.swift */; };
@@ -260,6 +263,7 @@
 		320B1BD2DA38C4879F46C68C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		3C4C31A8216581E9E830B306 /* UserGuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserGuideView.swift; sourceTree = "<group>"; };
 		45B16CF6F3594C0FA64DDF44 /* OutfitAppE2ETests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutfitAppE2ETests.swift; sourceTree = "<group>"; };
+		VTTGU01FR0000000000000001 /* TryOnDemoWalkthroughTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TryOnDemoWalkthroughTests.swift; sourceTree = "<group>"; };
 		4BC8F20C54523955442C7FFF /* OutfitModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutfitModels.swift; sourceTree = "<group>"; };
 		4CBF29F94D7782AC11CB81D9 /* HistoryListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryListView.swift; sourceTree = "<group>"; };
 		4FDE60751389D95FDB822F3E /* OutfitSuggestor.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OutfitSuggestor.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -317,9 +321,12 @@
 		VTGG01FR0000000000000001 /* TryOnGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TryOnGeometry.swift; sourceTree = "<group>"; };
 		VTGT01FR0000000000000001 /* TryOnGeometryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TryOnGeometryTests.swift; sourceTree = "<group>"; };
 		VTMK01FR0000000000000001 /* TryOnMask.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TryOnMask.swift; sourceTree = "<group>"; };
+		VTTG01FR0000000000000001 /* TryOnEntryTargets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TryOnEntryTargets.swift; sourceTree = "<group>"; };
 		VTCP01FR0000000000000001 /* TryOnCompositor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TryOnCompositor.swift; sourceTree = "<group>"; };
 		VTST01FR0000000000000001 /* TryOnStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TryOnStore.swift; sourceTree = "<group>"; };
 		VTMKT01FR0000000000000001 /* TryOnMaskTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TryOnMaskTests.swift; sourceTree = "<group>"; };
+		VTTGT01FR0000000000000001 /* TryOnEntryTargetsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TryOnEntryTargetsTests.swift; sourceTree = "<group>"; };
+		VTTGU01FR0000000000000001 /* TryOnDemoWalkthroughTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TryOnDemoWalkthroughTests.swift; sourceTree = "<group>"; };
 		VTSTT01FR0000000000000001 /* TryOnStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TryOnStoreTests.swift; sourceTree = "<group>"; };
 		VTDRV01FR0000000000000001 /* VirtualDressingRoomView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirtualDressingRoomView.swift; sourceTree = "<group>"; };
 		VTDRT01FR0000000000000001 /* VirtualDressingRoomModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirtualDressingRoomModelTests.swift; sourceTree = "<group>"; };
@@ -470,6 +477,7 @@
 				VTFT01FR0000000000000001 /* FeatureFlagServiceTests.swift */,
 				VTGT01FR0000000000000001 /* TryOnGeometryTests.swift */,
 				VTMKT01FR0000000000000001 /* TryOnMaskTests.swift */,
+				VTTGT01FR0000000000000001 /* TryOnEntryTargetsTests.swift */,
 				VTSTT01FR0000000000000001 /* TryOnStoreTests.swift */,
 				VTDRT01FR0000000000000001 /* VirtualDressingRoomModelTests.swift */,
 				A1V2I3S4B5I6L7I8T9Y0A04 /* AdminVisibilityTests.swift */,
@@ -558,6 +566,7 @@
 			isa = PBXGroup;
 			children = (
 				45B16CF6F3594C0FA64DDF44 /* OutfitAppE2ETests.swift */,
+				VTTGU01FR0000000000000001 /* TryOnDemoWalkthroughTests.swift */,
 			);
 			path = OutfitSuggestorUITests;
 			sourceTree = "<group>";
@@ -674,6 +683,7 @@
 				VTGC01FR0000000000000001 /* TryOnContracts.swift */,
 				VTGG01FR0000000000000001 /* TryOnGeometry.swift */,
 				VTMK01FR0000000000000001 /* TryOnMask.swift */,
+				VTTG01FR0000000000000001 /* TryOnEntryTargets.swift */,
 				VTCP01FR0000000000000001 /* TryOnCompositor.swift */,
 				VTST01FR0000000000000001 /* TryOnStore.swift */,
 			);
@@ -998,6 +1008,7 @@
 				VTGC01BF0000000000000001 /* TryOnContracts.swift in Sources */,
 				VTGG01BF0000000000000001 /* TryOnGeometry.swift in Sources */,
 				VTMK01BF0000000000000001 /* TryOnMask.swift in Sources */,
+				VTTG01BF0000000000000001 /* TryOnEntryTargets.swift in Sources */,
 				VTCP01BF0000000000000001 /* TryOnCompositor.swift in Sources */,
 				VTST01BF0000000000000001 /* TryOnStore.swift in Sources */,
 				OAU01BF0000000000000001 /* OAuthSignInSupport.swift in Sources */,
@@ -1102,6 +1113,7 @@
 				VTFT01BF0000000000000001 /* FeatureFlagServiceTests.swift in Sources */,
 				VTGT01BF0000000000000001 /* TryOnGeometryTests.swift in Sources */,
 				VTMKT01BF0000000000000001 /* TryOnMaskTests.swift in Sources */,
+				VTTGT01BF0000000000000001 /* TryOnEntryTargetsTests.swift in Sources */,
 				VTSTT01BF0000000000000001 /* TryOnStoreTests.swift in Sources */,
 				VTDRT01BF0000000000000001 /* VirtualDressingRoomModelTests.swift in Sources */,
 				A1V2I3S4B5I6L7I8T9Y0A03 /* AdminVisibilityTests.swift in Sources */,
@@ -1147,6 +1159,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				15AD31D0C4E3492E8A55B102 /* OutfitAppE2ETests.swift in Sources */,
+				VTTGU01BF0000000000000001 /* TryOnDemoWalkthroughTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
