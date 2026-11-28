@@ -95,3 +95,37 @@ Consequences:
 - Replacing `v1-chroma` with a pinned model only requires a new `GarmentExtractor`
   adapter plus a cache-key version bump; geometry, compositing and storage are
   unchanged.
+
+## D12 — Cluster matte (`v2-cluster`) is the first extractor tried
+
+Verifying against the real demo wardrobe (71 items, `sajadparacha@gmail.com`)
+showed that `v1-chroma` rejects essentially every stored garment photo: those
+images use two-tone studio backdrops and the garment frequently touches an image
+edge, so a single border colour does not exist (measured: 0.5 % of border pixels
+within tolerance, 99.5 % "opaque" coverage → `full_background`).
+
+Additions:
+
+- `clusterMatte` (`v2-cluster`): deterministic k-means (fixed, evenly spaced
+  initial centres — no RNG) over RGB; any cluster that dominates the border ring
+  while staying rare in the central 40 % core is background; the largest remaining
+  4-connected component is the garment; then feather.
+- Extractors are tried in order: `v2-cluster`, then `v1-chroma`, then a typed
+  `mask_failed` rejection. Both remain heuristics and both fail closed.
+- Measured on the demo wardrobe: shirt #134 → 0.48 coverage, trousers #149 → 0.75,
+  i.e. both inside the quality gate, where `v1-chroma` rejected both.
+- Clustering is still not segmentation: busy scene photos have no dominant border
+  cluster and still throw (`clusterMatte: no background cluster found`).
+
+## D13 — Renderer affine argument order (bug fixed during demo verification)
+
+`Canvas2DRenderer` passed the repo's `Affine` (`x' = a·x + b·y + c`,
+`y' = d·x + e·y + f`) straight into `ctx.transform(a, b, c, d, e, f)`. Canvas
+expects `(m11, m12, m21, m22, dx, dy)`, i.e. column-major, so skew and
+translation were scrambled and every layer was drawn off-canvas: the preview
+rendered the body photo only (measured: 222 changed pixels, all antialiasing).
+
+Fixed by `canvasTransformArgs(matrix) → [a, d, b, e, c, f]`, unit-tested against
+both conventions. Lesson recorded: draw-command tests must assert the *canvas*
+argument order, not just the geometry matrix — jsdom has no 2D context, so this
+was only visible in a real browser.

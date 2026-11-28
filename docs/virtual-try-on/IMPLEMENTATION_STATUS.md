@@ -101,6 +101,23 @@ See `DECISIONS.md`.
 - No `.env` or committed file enables the flag; `VIRTUAL_TRY_ON_ENABLED` is absent
   everywhere, so the strict parser resolves `false`.
 
+## Demo-wardrobe verification (28 Nov 2026)
+
+Re-ran the whole flow against the populated demo account in the local database.
+Three real defects were found and fixed (details in `FINAL_REPORT.md` and
+`DECISIONS.md` D12–D14):
+
+1. **Entry never appeared** — suggestions carry ids in `matching_wardrobe_items`,
+   not `shirt_id`/`trouser_id`. Both platforms now fall back to the first matched
+   item.
+2. **Every real garment was rejected** — wardrobe photos use two-tone backdrops.
+   `v2-cluster` now runs before `v1-chroma` and accepts the demo items.
+3. **Preview was blank** — the affine was passed to `ctx.transform` in the wrong
+   argument order, shearing every layer off-canvas.
+
+`VIRTUAL_TRY_ON_ENABLED=true` was set only in the gitignored local `backend/.env`
+for this run; the committed default is still `false`.
+
 ## Next action
 Await the pinned pose/segmentation assets (L2/L6) before R3/R5/R7 can be
 completed. Everything else is implemented and tested.

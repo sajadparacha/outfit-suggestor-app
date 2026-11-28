@@ -79,3 +79,39 @@ Baseline before this work: 77 web suites / 648 tests, 488 backend tests.
 3. Run the quality corpus (L3) and human review (L4).
 4. Set `VIRTUAL_TRY_ON_ENABLED=true` only in the target environment and redeploy.
 5. The client picks the change up within the 5-minute TTL.
+
+## Demo-wardrobe verification (28 Nov 2026)
+
+Run against the populated demo account in the local database
+(`sajadparacha@gmail.com`, id 4: 71 items — 26 shirt, 17 trouser, 19 shoes,
+4 jacket, 3 blazer, 1 jeans, 1 polo), local FastAPI on `:8001`,
+`VIRTUAL_TRY_ON_ENABLED=true`, React dev server on `:3000`.
+
+A local dev JWT was minted with the repo's own `create_access_token` for user 4
+so the browser session was the demo account; no password was stored or reused.
+
+| Step | Result |
+|---|---|
+| `GET /api/capabilities` (flag on) | `{"features":{"virtual_try_on_enabled":true}}` |
+| Suggestions carry wardrobe ids | AI/wardrobe-only responses return `shirt_id: null`; ids live in `matching_wardrobe_items` → entry fallback added (`D14`, see below) |
+| "Try on" entry on a result | Present; deep-links to `/try-on?shirt=134&trouser=149` |
+| Item fetch | `GET /api/wardrobe/134`, `/149` → 200, full `image_data` |
+| Garment matte | `v1-chroma` rejected both (`full_background`); `v2-cluster` accepted (0.48 / 0.75 coverage) — `D12` |
+| Canvas preview | Was blank (affine argument order, `D13`); after fix 263,753 changed px, silhouette bbox 223–676 × 438–1317, 0.66 fill ratio (not a rectangle) |
+| Fit sliders | Rotation 12°, length 1.2 → redraw (367,030 → 408,709 changed px) |
+| Purge on-device data | Button renders confirmation; IndexedDB `closiq-try-on` record count 0 afterwards |
+| Flag off (restart, reload) | Entry hidden; `/try-on` renders `try-on-disabled`, no file input, no canvas, no item fetches |
+| Network during try-on | Only `GET /api/capabilities` + `GET /api/wardrobe/{id}`; **zero** POST/PUT/PATCH, so no body photo or mask leaves the device |
+
+### D14 — Entry falls back to matched wardrobe items
+
+The result card gated "Try on" on `shirt_id || trouser_id`, but wardrobe-only and
+AI suggestions commonly leave both null while `matching_wardrobe_items` holds the
+actual pieces, so the entry never appeared for real outfits. Both platforms now
+resolve targets with a fallback (`frontend/src/virtualTryOn/entryTargets.ts`,
+`ios-client/.../TryOnEntryTargets.swift`) and share the same rules in tests:
+explicit id wins, else the first matched item of that category, else no entry.
+
+iOS parity note: the iOS dressing room still shows the honest "rendering not
+bundled" state (L2/L6), so parity here covers the entry rule, the target
+resolution and the `v2-cluster` extractor contract, not the drawn preview.
