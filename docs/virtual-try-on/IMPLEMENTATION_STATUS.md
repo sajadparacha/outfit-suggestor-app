@@ -17,9 +17,9 @@
 | D | Local body profile / pose / segmentation | in progress — profile + store done, pose/segmentation model missing (L2) |
 | E | Wardrobe garment preparation (masks, anchors, cache) | **web + iOS core passed** (heuristic matte + quality gate) |
 | F | Mesh, compositing, occlusion, lighting | **web + iOS core passed**; pixel rendering needs device/photo fixtures |
-| G | UX, integration, data lifecycle, privacy | in progress |
-| H | Test matrix, performance, evidence | not started |
-| I | Final builds, docs, report, feature stays off | not started |
+| G | UX, integration, data lifecycle, privacy | **web + iOS shell passed**; live render gated on L2/L6 |
+| H | Test matrix, performance, evidence | **passed for implemented scope** (736 web, full iOS unit, 25 backend) |
+| I | Final builds, docs, report, feature stays off | **passed** — see `FINAL_REPORT.md`; flag default false |
 
 ## Baseline (before feature edits)
 
@@ -63,6 +63,21 @@
 - Prepared-garment matting is a deterministic flat-background matte
   (`v1-chroma`) with a quality gate, not learned segmentation (see D11).
 
+### Phase G — entry points, dressing room, privacy
+- Web `/try-on` deep link is guarded by `useVirtualTryOnFlag`; when off it renders
+  `try-on-disabled` and performs no wardrobe fetch.
+  - `VirtualDressingRoom.test.tsx` → exit 0, **5 passed**.
+  - `TryOnEntryButton.test.tsx` → exit 0, **3 passed**.
+  - `adjust.test.ts` → exit 0, **4 passed**.
+  - Regression: `App.test.tsx`, `OutfitPreview.test.tsx`,
+    `MainSuggestionFlow.integration.test.tsx`,
+    `MainFlowSideBySideLayout.integration.test.tsx` → **29 passed**.
+- iOS `VirtualDressingRoomView` + model with the same gate semantics.
+  - `VirtualDressingRoomModelTests` → **7 passed**, `** TEST SUCCEEDED **`.
+  - Regression `OutfitSuggestionViewTests`, `MainFlowUxContractTests` → passed.
+- Delete-on-device data is available in both rooms, independent of the flag once
+  the room is reachable, and backed by the account-scoped store.
+
 ## Decisions log
 See `DECISIONS.md`.
 
@@ -77,5 +92,15 @@ See `DECISIONS.md`.
 | L5 | Twin-UI repo rule wants parallel subagents; master plan forbids subagents. | Runs inline; conflict logged here per plan §2.1. |
 | L6 | No on-device pose/segmentation model is bundled, so real body compositing cannot run. | The UI shows an honest unsupported state; heuristic garment mattes are used only after a quality gate. See D11. |
 
+### Phase H/I — full evidence and wrap-up
+- `CI=true npx craco test --watchAll=false` → exit 0, **85 suites / 736 tests**.
+- `./run-ios-tests.sh --suite unit` → **all suites passed**, `** TEST SUCCEEDED **`.
+- `pytest tests/test_capabilities_feature_flag.py -q` → **25 passed**.
+- `npx tsc --noEmit` → exit 0.
+- Final report: `docs/virtual-try-on/FINAL_REPORT.md`.
+- No `.env` or committed file enables the flag; `VIRTUAL_TRY_ON_ENABLED` is absent
+  everywhere, so the strict parser resolves `false`.
+
 ## Next action
-Phase G: flag-gated web + iOS entry points, dressing-room flow, privacy controls.
+Await the pinned pose/segmentation assets (L2/L6) before R3/R5/R7 can be
+completed. Everything else is implemented and tested.
