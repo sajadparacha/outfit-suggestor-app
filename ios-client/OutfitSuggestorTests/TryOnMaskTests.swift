@@ -233,4 +233,73 @@ final class TryOnMaskTests: XCTestCase {
         partial.removeValue(forKey: "rightHip")
         XCTAssertNil(TryOnCompositor.torsoCenterline(partial))
     }
+
+    // MARK: - clusterMatte (parity with frontend/src/virtualTryOn/clusterMatte.test.ts)
+
+    /// Two-tone backdrop with the garment touching an edge — the shape of the
+    /// real wardrobe photos that defeat border-colour matting.
+    private func twoTonePixels(size: Int) -> [UInt8] {
+        var rgba = [UInt8](repeating: 0, count: size * size * 4)
+        for y in 0..<size {
+            for x in 0..<size {
+                let index = (y * size + x) * 4
+                let inSubject = x >= 8 && x <= size - 9 && y >= 6 && y <= size - 7
+                let colour: (UInt8, UInt8, UInt8)
+                if inSubject {
+                    colour = (30, 60, 140)
+                } else if y < size / 3 {
+                    colour = (200, 190, 150)
+                } else {
+                    colour = (40, 42, 36)
+                }
+                rgba[index] = colour.0
+                rgba[index + 1] = colour.1
+                rgba[index + 2] = colour.2
+                rgba[index + 3] = 255
+            }
+        }
+        return rgba
+    }
+
+    func testClusterMatteSeparatesTwoToneBackdrop() throws {
+        let size = 40
+        let mask = try TryOnMask.clusterMatte(
+            rgba: twoTonePixels(size: size),
+            width: size,
+            height: size,
+            featherRadius: 0
+        )
+        let subject = try TryOnMask.coverage(mask, threshold: 128)
+        XCTAssertGreaterThan(subject, 0.2)
+        XCTAssertLessThan(subject, 0.75)
+        XCTAssertEqual(mask.alphaAt(x: 20, y: 20), 255)
+        XCTAssertEqual(mask.alphaAt(x: 2, y: 2), 0)
+        XCTAssertEqual(mask.alphaAt(x: 2, y: size - 2), 0)
+    }
+
+    func testClusterMatteIsDeterministic() throws {
+        let pixels = twoTonePixels(size: 24)
+        let first = try TryOnMask.clusterMatte(rgba: pixels, width: 24, height: 24, featherRadius: 0)
+        let second = try TryOnMask.clusterMatte(rgba: pixels, width: 24, height: 24, featherRadius: 0)
+        XCTAssertEqual(first, second)
+    }
+
+    func testClusterMatteRejectsMalformedBuffer() {
+        XCTAssertThrowsError(
+            try TryOnMask.clusterMatte(rgba: [0, 0, 0], width: 2, height: 2)
+        ) { error in
+            XCTAssertEqual(error as? TryOnMaskError, .invalidPixelBuffer)
+        }
+    }
+
+    func testKeepLargestComponentDropsSpecks() throws {
+        var data = [UInt8](repeating: 0, count: 5)
+        data[0] = 255
+        data[1] = 255
+        data[3] = 255
+        let kept = try TryOnMask.keepLargestComponent(
+            TryOnAlphaMask(width: 5, height: 1, data: data)
+        )
+        XCTAssertEqual(kept.data, [255, 255, 0, 0, 0])
+    }
 }

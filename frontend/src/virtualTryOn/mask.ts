@@ -359,3 +359,215 @@ export function chromaMatte(
   if (featherRadius > 0) mask = featherMask(mask, featherRadius);
   return mask;
 }
+
+/** Deterministic k-means (no RNG): initial centres are evenly spaced samples. */
+function kmeans(
+  samples: ReadonlyArray<readonly [number, number, number]>,
+  k: number,
+  iterations: number
+): { centers: Array<[number, number, number]>; assign: (p: readonly number[]) => number } {
+  const centers: Array<[number, number, number]> = [];
+  for (let i = 0; i < k; i += 1) {
+    const sample = samples[Math.floor((i * samples.length) / k) % samples.length];
+    centers.push([sample[0], sample[1], sample[2]]);
+  }
+  for (let iteration = 0; iteration < iterations; iteration += 1) {
+    const sums = centers.map(() => [0, 0, 0, 0]);
+    for (const sample of samples) {
+      let bestIndex = 0;
+      let bestDistance = Infinity;
+      for (let c = 0; c < centers.length; c += 1) {
+        const dr = sample[0] - centers[c][0];
+        const dg = sample[1] - centers[c][1];
+        const db = sample[2] - centers[c][2];
+        const distance = dr * dr + dg * dg + db * db;
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          bestIndex = c;
+        }
+      }
+      sums[bestIndex][0] += sample[0];
+      sums[bestIndex][1] += sample[1];
+      sums[bestIndex][2] += sample[2];
+      sums[bestIndex][3] += 1;
+    }
+    let moved = false;
+    for (let c = 0; c < centers.length; c += 1) {
+      const [r, g, b, count] = sums[c];
+      if (count === 0) continue;
+      const next: [number, number, number] = [r / count, g / count, b / count];
+      if (next[0] !== centers[c][0] || next[1] !== centers[c][1] || next[2] !== centers[c][2]) {
+        centers[c] = next;
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  const assign = (p: readonly number[]): number => {
+    let bestIndex = 0;
+    let bestDistance = Infinity;
+    for (let c = 0; c < centers.length; c += 1) {
+      const dr = p[0] - centers[c][0];
+      const dg = p[1] - centers[c][1];
+      const db = p[2] - centers[c][2];
+      const distance = dr * dr + dg * dg + db * db;
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        bestIndex = c;
+      }
+    }
+    return bestIndex;
+  };
+  return { centers, assign };
+}
+
+export const CLUSTER_MATTE_VERSION = 'v2-cluster';
+
+/**
+ * Colour-cluster background matte for real wardrobe photos.
+ *
+ * Studio and retailer images rarely have one flat background colour: this repo's
+ * own wardrobe photos use two-tone backdrops and the garment often touches an
+ * edge, which defeats border-colour flood fill. Instead the image is clustered in
+ * RGB and any cluster that dominates the border ring while being rare in the
+ * central core is treated as background. The largest remaining component becomes
+ * the garment.
+ *
+ * Still a heuristic, not segmentation: it cannot recover a garment from a busy
+ * scene and fails closed when no background cluster exists.
+ */
+export function clusterMatte(
+  rgba: Uint8Array | Uint8ClampedArray,
+  width: number,
+  height: number,
+  options: {
+    clusters?: number;
+    scoreMin?: number;
+    iterations?: number;
+    featherRadius?: number;
+    seed?: { x: number; y: number };
+  } = {}
+): AlphaMask {
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0) {
+    throw new Error('clusterMatte: dimensions must be positive integers');
+  }
+  if (rgba.length !== width * height * 4) {
+    throw new Error('clusterMatte: expected RGBA pixel buffer');
+  }
+  const k = Math.max(2, Math.min(8, options.clusters ?? 5));
+  const scoreMin = options.scoreMin ?? 0.25;
+  const iterations = options.iterations ?? 10;
+  const featherRadius = options.featherRadius ?? 1;
+  const total = width * height;
+
+  const samples: Array<[number, number, number]> = [];
+  const stride = Math.max(1, Math.floor(Math.sqrt(total / 20000)));
+  for (let y = 0; y < height; y += stride) {
+    for (let x = 0; x < width; x += stride) {
+      const index = (y * width + x) * 4;
+      if (rgba[index + 3] < 8) continue;
+      samples.push([rgba[index], rgba[index + 1], rgba[index + 2]]);
+    }
+  }
+  if (samples.length < k) throw new Error('clusterMatte: not enough pixels');
+
+  const { assign } = kmeans(samples, k, iterations);
+
+  const bandX = Math.max(1, Math.round(width * 0.08));
+  const bandY = Math.max(1, Math.round(height * 0.08));
+  const coreX0 = Math.round(width * 0.3);
+  const coreX1 = Math.round(width * 0.7);
+  const coreY0 = Math.round(height * 0.3);
+  const coreY1 = Math.round(height * 0.7);
+
+  const borderCount = new Array<number>(k).fill(0);
+  const coreCount = new Array<number>(k).fill(0);
+  const labels = new Int32Array(total);
+  for (let y = 0; y < height; y += 2) {
+    for (let x = 0; x < width; x += 2) {
+      const index = (y * width + x) * 4;
+      const label = assign([rgba[index], rgba[index + 1], rgba[index + 2]]);
+      labels[y * width + x] = label + 1;
+      const onBorder = x < bandX || x >= width - bandX || y < bandY || y >= height - bandY;
+      if (onBorder) borderCount[label] += 1;
+      if (x >= coreX0 && x < coreX1 && y >= coreY0 && y < coreY1) coreCount[label] += 1;
+    }
+  }
+  let borderTotal = 0;
+  let coreTotal = 0;
+  for (let c = 0; c < k; c += 1) {
+    borderTotal += borderCount[c];
+    coreTotal += coreCount[c];
+  }
+  if (borderTotal === 0 || coreTotal === 0) throw new Error('clusterMatte: empty sampling bands');
+
+  const isBackgroundCluster = new Array<boolean>(k).fill(false);
+  let backgroundClusters = 0;
+  for (let c = 0; c < k; c += 1) {
+    const score = borderCount[c] / borderTotal - coreCount[c] / coreTotal;
+    if (score >= scoreMin) {
+      isBackgroundCluster[c] = true;
+      backgroundClusters += 1;
+    }
+  }
+  if (backgroundClusters === 0) {
+    throw new Error('clusterMatte: no background cluster found');
+  }
+
+  // Full-resolution labelling; the 2px grid above only measured the bands.
+  const data = new Uint8Array(total);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const index = (y * width + x) * 4;
+      if (rgba[index + 3] < 8) continue;
+      const label = assign([rgba[index], rgba[index + 1], rgba[index + 2]]);
+      data[y * width + x] = isBackgroundCluster[label] ? 0 : 255;
+    }
+  }
+
+  let mask: AlphaMask = { width, height, data };
+  mask = keepLargestComponent(mask, 128);
+  if (options.seed) mask = keepConnectedComponent(mask, options.seed, 128);
+  if (featherRadius > 0) mask = featherMask(mask, featherRadius);
+  return mask;
+}
+
+/** Keep only the largest 4-connected opaque region. */
+export function keepLargestComponent(mask: AlphaMask, threshold = 128): AlphaMask {
+  assertMask(mask);
+  const { width, height, data } = mask;
+  const visited = new Uint8Array(width * height);
+  let best: number[] = [];
+  for (let start = 0; start < data.length; start += 1) {
+    if (data[start] < threshold || visited[start]) continue;
+    const component: number[] = [];
+    const stack = [start];
+    visited[start] = 1;
+    while (stack.length > 0) {
+      const index = stack.pop() as number;
+      component.push(index);
+      const x = index % width;
+      const y = (index - x) / width;
+      if (x > 0 && data[index - 1] >= threshold && !visited[index - 1]) {
+        visited[index - 1] = 1;
+        stack.push(index - 1);
+      }
+      if (x < width - 1 && data[index + 1] >= threshold && !visited[index + 1]) {
+        visited[index + 1] = 1;
+        stack.push(index + 1);
+      }
+      if (y > 0 && data[index - width] >= threshold && !visited[index - width]) {
+        visited[index - width] = 1;
+        stack.push(index - width);
+      }
+      if (y < height - 1 && data[index + width] >= threshold && !visited[index + width]) {
+        visited[index + width] = 1;
+        stack.push(index + width);
+      }
+    }
+    if (component.length > best.length) best = component;
+  }
+  const out = new Uint8Array(width * height);
+  for (const index of best) out[index] = data[index];
+  return { width, height, data: out };
+}

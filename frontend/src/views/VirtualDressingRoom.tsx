@@ -17,9 +17,11 @@ import { deriveAnchors } from '../virtualTryOn/anchors';
 import { clampAdjustment } from '../virtualTryOn/geometry';
 import { applyAdjustmentToAnchors } from '../virtualTryOn/adjust';
 import {
+  AlphaMask,
   assessMaskQuality,
   boundingBox,
   chromaMatte,
+  clusterMatte,
   cropMask,
 } from '../virtualTryOn/mask';
 import { buildTeeMesh, buildTrousersMesh } from '../virtualTryOn/geometry';
@@ -66,8 +68,38 @@ function drawToCanvas(image: HTMLImageElement, limit: number): HTMLCanvasElement
 }
 
 /**
- * Turn one wardrobe product image into a cut-out layer using the deterministic
- * flat-background matte. Rejects instead of rendering an implausible mask.
+ * Separate the garment from its photo.
+ *
+ * Order matters: the cluster matte handles two-tone studio backdrops (most real
+ * wardrobe photos), the border-colour matte handles true flat lays where a single
+ * backdrop colour touches every edge. Both fail closed rather than guessing.
+ */
+function extractGarmentMask(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number
+): AlphaMask {
+  let fallbackError: unknown = null;
+  try {
+    return clusterMatte(pixels, width, height, { clusters: 5, featherRadius: 1 });
+  } catch (error) {
+    fallbackError = error;
+  }
+  try {
+    return chromaMatte(pixels, width, height, { tolerance: 32, featherRadius: 1 });
+  } catch {
+    throw new TryOnError(
+      'mask_failed',
+      fallbackError instanceof Error
+        ? 'On-device separation could not find a clear garment edge. Use a photo of the item on its own against a plain background.'
+        : 'This garment could not be separated from its photo.'
+    );
+  }
+}
+
+/**
+ * Turn one wardrobe product image into a cut-out layer. Rejects instead of
+ * rendering an implausible mask.
  */
 function prepareGarmentLayer(
   item: WardrobeItem,
@@ -84,10 +116,7 @@ function prepareGarmentLayer(
         const context = source.getContext('2d', { willReadFrequently: true });
         if (!context) throw new TryOnError('unsupported_device', 'Canvas 2D is unavailable.');
         const pixels = context.getImageData(0, 0, source.width, source.height);
-        const mask = chromaMatte(pixels.data, source.width, source.height, {
-          tolerance: 32,
-          featherRadius: 1,
-        });
+        const mask = extractGarmentMask(pixels.data, source.width, source.height);
         const quality = assessMaskQuality(mask, { allowDisconnected: true });
         if (!quality.ok) {
           throw new TryOnError(
@@ -168,6 +197,7 @@ export const VirtualDressingRoom: React.FC<VirtualDressingRoomProps> = ({
     []
   );
   const [loadingItems, setLoadingItems] = React.useState(false);
+  const [itemsLoaded, setItemsLoaded] = React.useState(false);
   const [photoImage, setPhotoImage] = React.useState<HTMLImageElement | null>(null);
   const [photoUrl, setPhotoUrl] = React.useState<string | null>(null);
   const [prepared, setPrepared] = React.useState<PreparedLayer[]>([]);
@@ -195,10 +225,12 @@ export const VirtualDressingRoom: React.FC<VirtualDressingRoomProps> = ({
     }
     if (ids.length === 0) {
       setItems([]);
+      setItemsLoaded(true);
       return;
     }
     let cancelled = false;
     setLoadingItems(true);
+    setItemsLoaded(false);
     Promise.allSettled(ids.map((entry) => apiService.getWardrobeItem(entry.id)))
       .then((results) => {
         if (cancelled) return;
@@ -211,7 +243,10 @@ export const VirtualDressingRoom: React.FC<VirtualDressingRoomProps> = ({
         setItems(loaded);
       })
       .finally(() => {
-        if (!cancelled) setLoadingItems(false);
+        if (!cancelled) {
+          setLoadingItems(false);
+          setItemsLoaded(true);
+        }
       });
     return () => {
       cancelled = true;
@@ -378,7 +413,7 @@ export const VirtualDressingRoom: React.FC<VirtualDressingRoomProps> = ({
           className="block w-full text-sm text-slate-300"
         />
         {loadingItems && <p className="mt-2 text-sm text-slate-300">Loading wardrobe items…</p>}
-        {!loadingItems && items.length === 0 && (
+        {!loadingItems && itemsLoaded && items.length === 0 && (
           <p className="mt-2 text-sm text-amber-300">
             Open this screen from an outfit with a saved shirt or trousers.
           </p>

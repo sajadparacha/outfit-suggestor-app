@@ -361,4 +361,223 @@ enum TryOnMask {
         }
         return mask
     }
+
+    /// Keep only the largest 4-connected opaque region.
+    static func keepLargestComponent(_ mask: TryOnAlphaMask, threshold: UInt8 = 128) throws -> TryOnAlphaMask {
+        try assertValid(mask)
+        let width = mask.width
+        let height = mask.height
+        var visited = [Bool](repeating: false, count: width * height)
+        var best: [Int] = []
+        for start in 0..<mask.data.count where mask.data[start] >= threshold && !visited[start] {
+            var component: [Int] = []
+            var stack = [start]
+            visited[start] = true
+            while let index = stack.popLast() {
+                component.append(index)
+                let x = index % width
+                let y = index / width
+                let neighbours = [
+                    x > 0 ? index - 1 : -1,
+                    x < width - 1 ? index + 1 : -1,
+                    y > 0 ? index - width : -1,
+                    y < height - 1 ? index + width : -1
+                ]
+                for next in neighbours where next >= 0 && !visited[next] && mask.data[next] >= threshold {
+                    visited[next] = true
+                    stack.append(next)
+                }
+            }
+            if component.count > best.count { best = component }
+        }
+        var data = [UInt8](repeating: 0, count: width * height)
+        for index in best { data[index] = mask.data[index] }
+        return TryOnAlphaMask(width: width, height: height, data: data)
+    }
+
+    /// Deterministic k-means over evenly spaced samples (no RNG).
+    private static func clusterCentres(
+        _ samples: [(Int, Int, Int)],
+        k: Int,
+        iterations: Int
+    ) -> [(Double, Double, Double)] {
+        var centres: [(Double, Double, Double)] = []
+        for index in 0..<k {
+            let sample = samples[(index * samples.count) / k % samples.count]
+            centres.append((Double(sample.0), Double(sample.1), Double(sample.2)))
+        }
+        for _ in 0..<iterations {
+            var sums = [(Double, Double, Double, Double)](repeating: (0, 0, 0, 0), count: k)
+            for sample in samples {
+                var bestIndex = 0
+                var bestDistance = Double.infinity
+                for (index, centre) in centres.enumerated() {
+                    let dr = Double(sample.0) - centre.0
+                    let dg = Double(sample.1) - centre.1
+                    let db = Double(sample.2) - centre.2
+                    let distance = dr * dr + dg * dg + db * db
+                    if distance < bestDistance {
+                        bestDistance = distance
+                        bestIndex = index
+                    }
+                }
+                sums[bestIndex].0 += Double(sample.0)
+                sums[bestIndex].1 += Double(sample.1)
+                sums[bestIndex].2 += Double(sample.2)
+                sums[bestIndex].3 += 1
+            }
+            var moved = false
+            for index in 0..<k where sums[index].3 > 0 {
+                let next = (
+                    sums[index].0 / sums[index].3,
+                    sums[index].1 / sums[index].3,
+                    sums[index].2 / sums[index].3
+                )
+                if next != centres[index] {
+                    centres[index] = next
+                    moved = true
+                }
+            }
+            if !moved { break }
+        }
+        return centres
+    }
+
+    private static func nearestCluster(
+        _ r: Int,
+        _ g: Int,
+        _ b: Int,
+        centres: [(Double, Double, Double)]
+    ) -> Int {
+        var bestIndex = 0
+        var bestDistance = Double.infinity
+        for (index, centre) in centres.enumerated() {
+            let dr = Double(r) - centre.0
+            let dg = Double(g) - centre.1
+            let db = Double(b) - centre.2
+            let distance = dr * dr + dg * dg + db * db
+            if distance < bestDistance {
+                bestDistance = distance
+                bestIndex = index
+            }
+        }
+        return bestIndex
+    }
+
+    /// Colour-cluster background matte for real wardrobe photos.
+    ///
+    /// Mirrors `clusterMatte` in `frontend/src/virtualTryOn/mask.ts`. Studio and
+    /// retailer images rarely have one flat background colour — the repo's own
+    /// wardrobe photos use two-tone backdrops and often touch an image edge,
+    /// which defeats border-colour flood fill. Clusters that dominate the border
+    /// ring while staying rare in the central core become background; the largest
+    /// remaining component is the garment. Still a heuristic: it throws
+    /// `.invalidPixelBuffer` when no background cluster exists so callers can
+    /// reject rather than render something implausible.
+    static func clusterMatte(
+        rgba: [UInt8],
+        width: Int,
+        height: Int,
+        clusters: Int = 5,
+        scoreMin: Double = 0.25,
+        iterations: Int = 10,
+        featherRadius: Int = 1,
+        seed: (x: Int, y: Int)? = nil
+    ) throws -> TryOnAlphaMask {
+        guard width > 0, height > 0, rgba.count == width * height * 4 else {
+            throw TryOnMaskError.invalidPixelBuffer
+        }
+        let k = max(2, min(8, clusters))
+        let total = width * height
+        let stride = max(1, Int(Double(total / 20000).squareRoot()))
+
+        var samples: [(Int, Int, Int)] = []
+        samples.reserveCapacity(total / (stride * stride))
+        var y = 0
+        while y < height {
+            var x = 0
+            while x < width {
+                let index = (y * width + x) * 4
+                if rgba[index + 3] >= 8 {
+                    samples.append((Int(rgba[index]), Int(rgba[index + 1]), Int(rgba[index + 2])))
+                }
+                x += stride
+            }
+            y += stride
+        }
+        guard samples.count >= k else { throw TryOnMaskError.invalidPixelBuffer }
+
+        let centres = clusterCentres(samples, k: k, iterations: iterations)
+
+        let bandX = max(1, Int((Double(width) * 0.08).rounded()))
+        let bandY = max(1, Int((Double(height) * 0.08).rounded()))
+        let coreX0 = Int((Double(width) * 0.3).rounded())
+        let coreX1 = Int((Double(width) * 0.7).rounded())
+        let coreY0 = Int((Double(height) * 0.3).rounded())
+        let coreY1 = Int((Double(height) * 0.7).rounded())
+
+        var borderCount = [Int](repeating: 0, count: k)
+        var coreCount = [Int](repeating: 0, count: k)
+        var borderTotal = 0
+        var coreTotal = 0
+        var row = 0
+        while row < height {
+            var column = 0
+            while column < width {
+                let index = (row * width + column) * 4
+                let label = nearestCluster(
+                    Int(rgba[index]),
+                    Int(rgba[index + 1]),
+                    Int(rgba[index + 2]),
+                    centres: centres
+                )
+                let onBorder = column < bandX || column >= width - bandX || row < bandY || row >= height - bandY
+                if onBorder {
+                    borderCount[label] += 1
+                    borderTotal += 1
+                }
+                if column >= coreX0, column < coreX1, row >= coreY0, row < coreY1 {
+                    coreCount[label] += 1
+                    coreTotal += 1
+                }
+                column += 2
+            }
+            row += 2
+        }
+        guard borderTotal > 0, coreTotal > 0 else { throw TryOnMaskError.invalidPixelBuffer }
+
+        var isBackgroundCluster = [Bool](repeating: false, count: k)
+        var backgroundClusters = 0
+        for index in 0..<k {
+            let score = Double(borderCount[index]) / Double(borderTotal)
+                - Double(coreCount[index]) / Double(coreTotal)
+            if score >= scoreMin {
+                isBackgroundCluster[index] = true
+                backgroundClusters += 1
+            }
+        }
+        guard backgroundClusters > 0 else { throw TryOnMaskError.invalidPixelBuffer }
+
+        var data = [UInt8](repeating: 0, count: total)
+        for index in 0..<total {
+            let pixel = index * 4
+            guard rgba[pixel + 3] >= 8 else { continue }
+            let label = nearestCluster(
+                Int(rgba[pixel]),
+                Int(rgba[pixel + 1]),
+                Int(rgba[pixel + 2]),
+                centres: centres
+            )
+            data[index] = isBackgroundCluster[label] ? 0 : 255
+        }
+
+        var mask = try keepLargestComponent(TryOnAlphaMask(width: width, height: height, data: data))
+        if let seedPoint = seed {
+            mask = try keepConnectedComponent(mask, seed: seedPoint, threshold: 128)
+        }
+        if featherRadius > 0 {
+            mask = try feather(mask, radius: featherRadius)
+        }
+        return mask
+    }
 }
