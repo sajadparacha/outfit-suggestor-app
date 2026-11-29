@@ -119,5 +119,12 @@ Three real defects were found and fixed (details in `FINAL_REPORT.md` and
 for this run; the committed default is still `false`.
 
 ## Next action
-Await the pinned pose/segmentation assets (L2/L6) before R3/R5/R7 can be
-completed. Everything else is implemented and tested.
+**PARKED 29 Nov 2026** — see `RESUME.md` for the restart guide, the market
+research and the concrete upgrade plan. The branch is tagged `tryon-v1-parked`.
+
+Short version: the system is complete for what it does, but the preview reads as
+a flat cutout because there is no pose estimation or person segmentation
+(L2/L6). Tuning anchors or mattes does not fix that. The planned fix is
+MediaPipe Pose + Selfie Segmenter on web and Vision body pose + person
+segmentation on iOS, driving the existing mesh. Until then the flag stays
+`false` and nothing renders in production.
